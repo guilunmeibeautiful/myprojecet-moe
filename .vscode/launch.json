@@ -1,0 +1,35 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: DDP 4-GPUs (运行 src.main)",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            
+            // -------------------- 关键修复 --------------------
+            // 告诉 debugpy 去启动 torch.distributed.run 这个 *模块*
+            "module": "torch.distributed.run",
+            // -------------------- 修复结束 --------------------
+            
+            // "args" 是传递给 "torch.distributed.run" 的参数
+            "args": [
+                "--nproc_per_node=2",
+                "--module",  // 告诉 torchrun 它也要运行一个模块
+                "src.main",
+                "--amp"
+            ],
+            
+            // 告诉调试器自动附加到 4 个子进程
+            "subProcess": true, 
+
+            "env": {
+                "CUDA_VISIBLE_DEVICES": "0,1",
+                "OMP_NUM_THREADS": "1",
+                "PYTHONPATH": "${workspaceFolder}", // 保持这个好习惯
+                "QT_QPA_PLATFORM": "offscreen"
+            }
+        },
+    ]
+}
