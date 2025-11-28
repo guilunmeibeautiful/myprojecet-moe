@@ -481,14 +481,14 @@ class Gate(nn.Module):
     def __init__(self, configs, d_model: int, branches: int):
         super().__init__()
         self.configs = configs
-        # ------非线性门控------
+        """# ------非线性门控------
         self.routing = nn.Sequential(
             nn.Linear(configs.d_model, configs.d_model, bias=False),
             nn.GELU(),
             nn.Linear(configs.d_model, branches, bias=False)
         )
         # ------线性门控------
-        self.linear2 = nn.Linear(configs.d_model, configs.num_experts)
+        self.linear2 = nn.Linear(configs.d_model, configs.num_experts)"""
         # ------RBF门控------
         self.input_dim = d_model
         self.num_rbf_neurons = configs.num_rbf_neurons
@@ -504,11 +504,24 @@ class Gate(nn.Module):
         )
         # 3. 最后的线性层，将RBF特征映射到专家的logits
         # 输入维度是RBF神经元的数量，输出维度是专家的数量
-        self.linear = nn.Linear(configs.num_rbf_neurons, configs.num_experts)
+        self.linear = nn.Linear(configs.num_rbf_neurons, configs.num_experts, bias=False)
         # sigma 的 clamp 范围（log 域）
         # 对应 σ 大致在 [0.3, 3] 左右，避免核过尖或过平。
         self.log_sigma_min = -1.2
-        self.log_sigma_max = 1.2
+        self.log_sigma_max = 0.3 # 原本1.2
+        # ===【新增：RBF 可视化调试开关 & 缓存】===
+        self.rbf_debug = getattr(configs, "rbf_debug", False)
+        self.rbf_debug_max_tokens = getattr(configs, "rbf_debug_max_tokens", 2048) # 后面使用的是全部，所以这个暂时没用上
+        # 这三个只用于分析，不进 state_dict
+        self.last_x_sample = None      # (N_s, d) L2 归一化后的 token 表征
+        self.last_centers = None       # (K, d) L2 归一化后的质心
+        self.last_sigmas = None        # (K,)
+        self.last_rbf_out_sample = None     # 【新增】(N_s, K) RBF 输出
+        self.last_logits_sample = None      # 【新增】(N_s, E) 线性层输出 logits
+        # 用于“上一 epoch”的中心 & sigma（算更新量）
+        self.prev_centers_for_delta = None  # 【新增】(K, d)
+        self.prev_sigmas_for_delta = None   # 【新增】(K,)
+        # ===【新增结束】===
         
     @staticmethod
     def l2_normalize(x: torch.Tensor, dim: int = -1, eps: float = 1e-6) -> torch.Tensor:
@@ -558,6 +571,25 @@ class Gate(nn.Module):
             outs.append(rbf)
         rbf_out = torch.cat(outs, dim=0)  # (N, num_rbf_neurons)"""
         logits = self.linear(rbf_out)  # (N, E)
+        # ===【修改：RBF / logits / token 全量缓存，用于后续统计】===
+        """if self.rbf_debug and self.training:
+            with torch.no_grad():
+                if N > 0:
+                    # 不再随机采样，直接使用当前进入门控的全部 token
+                    # token 表征（L2-normalized）
+                    self.last_x_sample = x_norm.detach().cpu()          # (N, d)
+                    # 对应的 RBF 输出
+                    self.last_rbf_out_sample = rbf_out.detach().cpu()   # (N, K)
+                    # 对应的 logits 输出
+                    self.last_logits_sample = logits.detach().cpu()     # (N, E)
+                else:
+                    self.last_x_sample = None
+                    self.last_rbf_out_sample = None
+                    self.last_logits_sample = None
+                # 质心 & sigma 完整保存（一般 K 很小）
+                self.last_centers = centers_norm.detach().cpu()         # (K, d)
+                self.last_sigmas = sigmas.detach().cpu()                # (K,)"""
+        # ===【修改结束】===
         # 线性门控
         #logits = self.linear2(x)
         # 非线性门控
@@ -655,8 +687,31 @@ class MoE(nn.Module):
         self._entropy_loss = None  # 当前 step（跨 chunk 聚合后）的熵损失
         self._entropy_vals = []  # 存 (local_loss, N_chunk) 做加权平均
         self.count_entropy = 0
+        # ===【新增】专家使用计数（per-step）===
+        # expert_topk_counts[j, e]：专家 e 被当作第 j 个 gate 选择的次数
+        # expert_total_counts[e]：专家 e 被所有 gate 选中的总次数
+        self.register_buffer(
+            "expert_topk_counts",
+            torch.zeros(self.top_k, self.num_experts, dtype=torch.long)
+        )
+        self.register_buffer(
+            "expert_total_counts",
+            torch.zeros(self.num_experts, dtype=torch.long)
+        )
+        # ===【新增结束】===
+        # 【新增】用于 TensorBoard 监控的缓存
+        self.last_P_dist = None  # 存储最近一个 step 的 P 分布 [E]
+        self.last_f_dist = None  # 存储最近一个 step 的 f 分布 [E]
         # 执行专家权重的正交初始化
         self._init_expert_weights()
+        
+    @torch.no_grad()
+    def reset_usage_counters(self):
+        """
+        【新增】由外部在“每个 step 结束后 / 下一个 step 开始前”显式调用。
+        """
+        self.expert_topk_counts.zero_()
+        self.expert_total_counts.zero_()
 
     @torch.no_grad()
     def _init_expert_weights(self):
@@ -728,7 +783,7 @@ class MoE(nn.Module):
         collect_balance = self.training and (self.balance_loss_weight > 0.0)
         if collect_balance:
             # 1. 正常计算 local_loss (这部分不变)
-            local_loss = compute_balance_loss(
+            local_loss, P_avg, f_avg = compute_balance_loss(
                 logits_softmax,
                 topk_indices,
                 self.num_experts
@@ -741,6 +796,8 @@ class MoE(nn.Module):
             # (L1*N1 + L2*N2 + ...) / (N1 + N2 + ...)
             total_n_balance = sum(n for l, n in self._balance_vals)
             if chunk_id == last_chunkid:
+                self.last_P_dist = P_avg.detach().cpu()
+                self.last_f_dist = f_avg.detach().cpu()
                 #assert total_n_balance == self.num_total, "error, decorr loss wrong"
                 total_loss_sum_balance = torch.stack(
                     [l * n for l, n in self._balance_vals]
@@ -791,6 +848,17 @@ class MoE(nn.Module):
             # 1) 这一步还是要的：把每个 token 当前要去的专家编号排一下
             current_indices = topk_indices[:, j]  # (N,)
             current_scores = gate_scores[:, j]  # (N,)
+            # ===【新增】记录第 j 个 gate 的专家使用计数（只在训练态）===
+            if self.training:
+                with torch.no_grad():
+                    # counts_j[e]：当前 chunk 中 expert e 被当作第 j 个选择的次数
+                    counts_j = torch.bincount(
+                        current_indices,
+                        minlength=self.num_experts
+                    )
+                    self.expert_topk_counts[j] += counts_j
+                    self.expert_total_counts += counts_j
+            # ===【新增结束】===
             # 2) 只排索引，不动 (N,D) 本体
             sorted_indices, permutation = torch.sort(current_indices)  # 排的是 1D 的 N 个 int，这个还好
             expert_counts = torch.bincount(sorted_indices, minlength=self.num_experts)  # 统计每个整数出现的次数

@@ -345,7 +345,7 @@ class EpochLogger:
 
 # EarlyStopping
 class EarlyStopping:
-    def __init__(self, patience=5, delta=0.0005):
+    def __init__(self, patience=5, delta=0.0001):
         """
         :param patience: Number of epochs to wait for improvement in validation performance
         :param delta: The minimum change in improvement, considered an improvement only if
@@ -540,7 +540,7 @@ def compute_balance_loss(
     #    f 是“死”的（无梯度），P 是“活”的（有梯度）
     loss = torch.sum(f * P)
     # 4. 乘以 E 来放大损失值 (如 Switch 论文所述)
-    return loss * num_experts
+    return loss * num_experts, P, f
 
 
 # train里调用
@@ -618,6 +618,66 @@ def sum_entropy_losses(model):
     return torch.stack(vals, dim=0).mean()
 
 
+
+# ===【新增】重置所有 MoE 层的 usage 计数器 ===
+def reset_moe_usage_counters(model: nn.Module):
+    """
+    在每个 train step 开始前调用：
+        reset_moe_usage_counters(core_model)
+    """
+    from src.own import MoE   # 延迟导入，避免在模块级别形成循环
+    for m in model.modules():
+        if isinstance(m, MoE):
+            m.reset_usage_counters()
+
+
+# ===【修改版】收集部分 MoE 层的 usage 统计（只要 2/3 深度层 + 最后一层）===
+def collect_moe_usage_stats(model: nn.Module, total_num_layers: int = 6):
+    """
+    只统计两层：
+      - 深度约为 2/3 的那一层
+      - 最后一层
+
+    返回一个 list，每个元素是：
+        {
+            "layer_id": int,                    # 0-based 层号
+            "topk_counts": Tensor[top_k, num_experts],
+            "total_counts": Tensor[num_experts],
+        }
+    """
+    from src.own import MoE   # 同样在函数内部导入
+    # ---- 计算要保留的 layer 索引（0-based）----
+    if total_num_layers <= 0:
+        return []
+
+    # 1-based: 两个目标层是 floor(2/3 L) 和 L
+    # 换成 0-based：floor(2/3 L) - 1  和  L - 1
+    two_thirds_1based = max(1, int(total_num_layers * 2 / 3))  # 至少为 1
+    two_thirds_idx = two_thirds_1based - 1
+    last_idx = total_num_layers - 1
+
+    # 边界保护
+    two_thirds_idx = max(0, min(two_thirds_idx, total_num_layers - 1))
+    last_idx = max(0, min(last_idx, total_num_layers - 1))
+
+    target_layer_ids = {two_thirds_idx, last_idx}
+
+    stats = []
+    layer_id = 0
+    for m in model.modules():
+        if isinstance(m, MoE):
+            if layer_id in target_layer_ids:
+                stats.append({
+                    "layer_id": layer_id,
+                    "topk_counts": m.expert_topk_counts.detach().cpu().clone(),
+                    "total_counts": m.expert_total_counts.detach().cpu().clone(),
+                })
+            layer_id += 1
+
+    return stats
+
+
+
 # 断言moe各层的辅助损失计算次数正确与否
 def assert_moe(model, configs):
     for layer in model.layers:
@@ -630,3 +690,50 @@ def assert_moe(model, configs):
         if configs.decorr_weight > 0.0:
             assert moe.count_decorr == 1, "error: 分歧辅助损失计算多次"
             moe.count_decorr = 0
+            
+            
+import torch
+import numpy as np
+
+def log_moe_distribution_stats(writer, model, epoch, target_layers=None):
+    # ... (前面的代码保持不变) ...
+    from src.own import MoE
+
+    if hasattr(model, 'module'):
+        model = model.module
+
+    layer_id = 0
+    for name, m in model.named_modules():
+        if isinstance(m, MoE):
+            if target_layers is not None and layer_id not in target_layers:
+                layer_id += 1
+                continue
+
+            if getattr(m, 'last_P_dist', None) is not None:
+                num_experts = m.num_experts
+                P = m.last_P_dist.float().cpu().numpy()
+                f = m.last_f_dist.float().cpu().numpy()
+
+                # 1. 记录标准差 (你已经有的)
+                writer.add_scalars(f"moe_stats/layer_{layer_id}/std_dev",
+                                   {"Prob_std": P.std(), "Freq_std": f.std()}, epoch)
+
+                # =======================================================
+                # 【新增】这里就是你要的“6个数字”！
+                # =======================================================
+                
+                # 2. 记录每个专家具体的 P 值 (应该都在 0.16 附近)
+                p_dict = {f"Exp_{i}": P[i] for i in range(num_experts)}
+                writer.add_scalars(f"moe_detail/layer_{layer_id}/Prob_Values", p_dict, epoch)
+
+                # 3. 记录每个专家具体的 f 值 (应该都在 0.16 附近)
+                f_dict = {f"Exp_{i}": f[i] for i in range(num_experts)}
+                writer.add_scalars(f"moe_detail/layer_{layer_id}/Freq_Values", f_dict, epoch)
+                
+                # =======================================================
+
+                # 控制台打印 (防止你不想切 TensorBoard)
+                print(f"[Layer {layer_id}] P: {np.round(P, 4)}")
+                print(f"[Layer {layer_id}] f: {np.round(f, 4)}")
+
+            layer_id += 1

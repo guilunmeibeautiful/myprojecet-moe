@@ -1,13 +1,14 @@
 import torch
 import torch.distributed as dist
-from utils.tools import EarlyStopping, setup_scheduler, setup_tqdm
+from utils.tools import EarlyStopping, setup_scheduler, setup_tqdm, reset_moe_usage_counters, collect_moe_usage_stats
 import time
 import logging
 from tqdm import tqdm
 from torch.amp import autocast, GradScaler
 #from torch.cuda.amp import autocast, GradScaler
 from pathlib import Path
-from src.my_tensorboard import setup_tensorboard, MoELoggingCallback
+from analysis.rbf_gate_analysis import log_rbf_gate_stats_for_model  # <<< 新增：PCA 可视化工具
+from src.my_tensorboard import setup_tensorboard, log_moe_usage_to_tensorboard
 from utils.tools import count_module_parameters, EpochLogger, sum_decorr_losses, sum_balance_losses, assert_moe, Colors, sum_entropy_losses
 
 
@@ -39,6 +40,10 @@ def train_and_evaluate(cfg, device, model, train_loader, valid_loader,
     # -----Epoch Logger
     epoch_logger = EpochLogger()
     # -----TensorBoard
+    # DDP环境只记录rank0
+    writer = None
+    if global_rank == 0:
+        writer = setup_tensorboard(cfg) 
     #writer = setup_tensorboard(cfg)
     # -----accumulate_step
     accumulate_step = getattr(cfg, 'accumulate_step', 1)
@@ -65,6 +70,8 @@ def train_and_evaluate(cfg, device, model, train_loader, valid_loader,
                           unit="batch", bar_format=bar_format, ascii=" ░▒█", ncols=80,
                           disable=(global_rank != 0)) # 关键
         for i, batch in enumerate(train_pbar):
+            # 这里是一个 step 的开始：先把 MoE usage 清零
+            reset_moe_usage_counters(model.module if is_ddp else model)
             #optimizer.zero_grad()
             # unpack data
             batch_x, batch_y, batch_x_mark, batch_y_mark = (data.float().to(device) for data in batch)
@@ -90,7 +97,7 @@ def train_and_evaluate(cfg, device, model, train_loader, valid_loader,
             # 分歧损失
             aux_decorr = sum_decorr_losses(model.module if is_ddp else model)
             if aux_decorr is not None and cfg.decorr_weight > 0:
-                loss = loss + cfg.decorr_weight * aux_decorr
+                loss = loss + 0.0 * aux_decorr # cfg.decorr_weight
                 aux_decorr_loss_for_logging = aux_decorr.detach().clone()
                 if is_ddp:
                     dist.all_reduce(aux_decorr_loss_for_logging, op=dist.ReduceOp.AVG) 
@@ -98,7 +105,7 @@ def train_and_evaluate(cfg, device, model, train_loader, valid_loader,
             # 负载均衡损失
             aux_balance = sum_balance_losses(model.module if is_ddp else model)
             if aux_balance is not None and cfg.balance_loss_weight > 0:
-                loss = loss + 0.0 * aux_balance # cfg.balance_loss_weight
+                loss = loss + cfg.balance_loss_weight * aux_balance # cfg.balance_loss_weight
                 aux_balance_loss_for_logging = aux_balance.detach().clone()
                 if is_ddp:
                     dist.all_reduce(aux_balance_loss_for_logging, op=dist.ReduceOp.AVG) 
@@ -107,7 +114,7 @@ def train_and_evaluate(cfg, device, model, train_loader, valid_loader,
             aux_entropy = sum_entropy_losses(model.module if is_ddp else model)
             if aux_entropy is not None and cfg.entropy_loss_weight > 0:
                 #entropy_loss_weight = 0.0 if epoch<5 else cfg.entropy_loss_weight
-                loss = loss + cfg.entropy_loss_weight * aux_entropy # cfg.entropy_loss_weight
+                loss = loss + 0.0 * aux_entropy # cfg.entropy_loss_weight
                 aux_entropy_loss_for_logging = aux_entropy.detach().clone()
                 if is_ddp:
                     dist.all_reduce(aux_entropy_loss_for_logging, op=dist.ReduceOp.AVG)
@@ -141,6 +148,35 @@ def train_and_evaluate(cfg, device, model, train_loader, valid_loader,
                 # batch scheduler
                 if cfg.lr_scheduler in {'4', '5', '6'}:
                     scheduler.step()
+                # 统计 usage，只在最后一个 step 的时候记录
+                if i == len(train_loader) - 1:
+                    usage_stats = collect_moe_usage_stats(model.module if is_ddp else model, total_num_layers=cfg.num_layers)
+                    # 【新增】写入 TensorBoard（只在 rank0）
+                    if (writer is not None) and (global_rank == 0):
+                        log_moe_usage_to_tensorboard(writer, usage_stats, epoch)
+                        # ===【新增：RBF Gate 统计 & PCA 可视化】===
+                        # 这里用 0-based epoch，每 5 个 epoch 记录一次，例如 0,5,10,15,...
+                        if epoch % 5 == 0:
+                            # 导入刚才写的函数
+                            from utils.tools import log_moe_distribution_stats 
+                            
+                            # 指定你关心的层，比如第 3 层 (index 2) 和最后一层 (index 5)
+                            target_layers_to_watch = [3, cfg.num_layers - 1]
+                            
+                            log_moe_distribution_stats(
+                                writer=writer, 
+                                model=(model.module if is_ddp else model), 
+                                epoch=epoch,
+                                target_layers=target_layers_to_watch
+                            )
+                            log_rbf_gate_stats_for_model(
+                                writer=writer,
+                                model=(model.module if is_ddp else model),
+                                epoch=epoch,
+                                total_num_layers=cfg.num_layers,
+                                save_root=Path("analysis") / "rbf_pca"
+                            )
+                        # ===【新增结束】===
 
         train_time = time.time() - train_start
 
@@ -198,6 +234,27 @@ def train_and_evaluate(cfg, device, model, train_loader, valid_loader,
                   f"{Colors.BLUE}Valid: {avg_valid_loss:.5f}{Colors.RESET} | "
                   f"{Colors.YELLOW}test_for_val: {avg_test_for_val_loss:.5f}{Colors.RESET} | "
                   )
+            # -------------------- tensorboard损失多曲线 --------------------
+            if writer is not None:
+                writer.add_scalars(
+                    "loss/main",  # 这个 tag 下是一张图
+                    {
+                        "train": avg_train_loss,
+                        "val": avg_valid_loss,
+                        "test_for_val": avg_test_for_val_loss,
+                    },
+                    epoch
+                )
+                # （可选）辅助损失也可以类似分组
+                writer.add_scalars(
+                    "loss/aux",
+                    {
+                        "decorr": train_aux_decorr,
+                        "balance": train_aux_balance,
+                        "entropy": train_aux_entropy,
+                    },
+                    epoch
+                )
 
         # -------------------- best model save --------------------
         if global_rank == 0:
@@ -236,4 +293,5 @@ def train_and_evaluate(cfg, device, model, train_loader, valid_loader,
             scheduler.step(avg_valid_loss)
 
     # close tensorboard
-    #writer.close()
+    if writer is not None and global_rank == 0:
+        writer.close()

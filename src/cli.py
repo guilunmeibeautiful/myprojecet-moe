@@ -11,7 +11,7 @@ def build_parser():
     p.add_argument('--use_multi_gpu', action='store_true', default=False)
     p.add_argument('--devices', type=str, default='0,1,2,3')
     # training
-    p.add_argument('--epochs', type=int, default=50)
+    p.add_argument('--epochs', type=int, default=30)
     p.add_argument('--batch_size', type=int, default=64)
     p.add_argument('--learning_rate', type=float, default=2.871434161099468e-04)
     p.add_argument('--lr_scheduler', type=str, default='5')
@@ -25,6 +25,7 @@ def build_parser():
     p.add_argument('--accumulate_step', type=int, default=2) # 累计梯度
     # data sample mainly for optuna
     p.add_argument('--jitter_std', type=float, default=0.0) # 噪声数据增强
+    p.add_argument('--train_window_step', type=int, default=8, help='训练集滑窗起点步长，每隔 N 个时间步取一个窗口')
 
     # ---------- model ----------
     p.add_argument('--name', type=str, default="own")
@@ -39,16 +40,19 @@ def build_parser():
     p.add_argument('--num_experts', type=int, default=6)
     p.add_argument('--top_k', type=int, default=2)
     p.add_argument('--d_ffn', type=int, default=256) # 专家卷积的中间维度
-    p.add_argument('--num_rbf_neurons', type=int, default=96)
+    p.add_argument('--num_rbf_neurons', type=int, default=32)
     p.add_argument('--use_time_features', action='store_true', default=False)
     # -----decorrelation loss
     p.add_argument('--decorr_sample_ratio', type=float, default=1.0) # 采样率
     p.add_argument('--decorr_max_samples', type=int, default=102400000)
     p.add_argument('--decorr_weight', type=float, default=50.0) # 分歧损失权重
     # -----balance loss
-    p.add_argument('--balance_loss_weight', type=float, default=0.0001)  # （E=完全尖锐，1=最均匀,全局有效专家数是 E/Lbalance)
+    p.add_argument('--balance_loss_weight', type=float, default=0.01)  # （E=完全尖锐，1=最均匀,全局有效专家数是 E/Lbalance)
     # -----entorpy loss
-    p.add_argument('--entropy_loss_weight', type=float, default=0.0025)  # （0=完全尖锐，1=最均匀,per-token有效专家数是E(entropy_loss)次幂）
+    p.add_argument('--entropy_loss_weight', type=float, default=0.005)  # （0=完全尖锐，1=最均匀,per-token有效专家数是E(entropy_loss)次幂）
+    # -----RBF门控监控
+    p.add_argument('--rbf_debug', action='store_true', help='Enable RBF debugging') # RBF 可视化调试开关
+    p.add_argument('--rbf_debug_max_tokens', type=int, default=2048)
     # RevIN
     p.add_argument('--revin', type=int, default=1, help='RevIN; True 1 False 0')
     p.add_argument('--affine', type=int, default=0, help='RevIN-affine; True 1 False 0')

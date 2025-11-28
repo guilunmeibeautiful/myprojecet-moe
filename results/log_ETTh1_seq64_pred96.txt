@@ -1,0 +1,241 @@
+**************************************************
+Stage:train | length of train_data: 8481
+Stage:val | length of val_data: 2785
+Stage:test_for_val | length of test_for_val_data: 2785
+**************************************************
+Module                                                            |       Trainable |   Non-trainable |           Total
+-------------------------------------------------------------------------------------------------------------------
+embedding.layers.0.0                                              |             112 |               0 |             112
+embedding.layers.0.1                                              |              56 |              57 |             113
+embedding.layers.0.3                                              |           2,380 |               0 |           2,380
+embedding.layers.1.0                                              |             112 |               0 |             112
+embedding.layers.1.1                                              |              56 |              57 |             113
+embedding.layers.1.3                                              |           2,380 |               0 |           2,380
+embedding.layers.2.0                                              |             112 |               0 |             112
+embedding.layers.2.1                                              |              56 |              57 |             113
+embedding.layers.2.3                                              |           2,380 |               0 |           2,380
+in_projection                                                     |           4,160 |               0 |           4,160
+out_projection                                                    |           6,240 |               0 |           6,240
+layers.0.self_attn.0                                              |               0 |              96 |              96
+layers.0.self_attn.0.rotary_emb                                   |               0 |             137 |             137
+layers.0.self_attn.0.att.W_q                                      |             832 |               0 |             832
+layers.0.self_attn.0.att.W_k                                      |             832 |               0 |             832
+layers.0.self_attn.0.att.W_v                                      |             832 |               0 |             832
+layers.0.self_attn.0.att.W_o                                      |             780 |               0 |             780
+layers.0.self_attn.0.proj                                         |           4,416 |               0 |           4,416
+layers.0.norm1                                                    |             128 |               0 |             128
+layers.0.norm2                                                    |             128 |               0 |             128
+layers.0.moe                                                      |               0 |          37,632 |          37,632
+layers.0.moe.gate                                                 |           6,240 |               0 |           6,240
+layers.0.moe.gate.routing.0                                       |           4,096 |               0 |           4,096
+layers.0.moe.gate.routing.2                                       |             384 |               0 |             384
+layers.0.moe.gate.linear2                                         |             390 |               0 |             390
+layers.0.moe.gate.linear                                          |             582 |               0 |             582
+layers.0.moe.experts.0.lin1                                       |          16,640 |               0 |          16,640
+layers.0.moe.experts.0.ln                                         |             512 |               0 |             512
+layers.0.moe.experts.0.lin2                                       |          16,448 |               0 |          16,448
+layers.0.moe.experts.1.lin1                                       |          16,640 |               0 |          16,640
+layers.0.moe.experts.1.ln                                         |             512 |               0 |             512
+layers.0.moe.experts.1.lin2                                       |          16,448 |               0 |          16,448
+layers.0.moe.experts.2.lin1                                       |          16,640 |               0 |          16,640
+layers.0.moe.experts.2.ln                                         |             512 |               0 |             512
+layers.0.moe.experts.2.lin2                                       |          16,448 |               0 |          16,448
+layers.0.moe.experts.3.lin1                                       |          16,640 |               0 |          16,640
+layers.0.moe.experts.3.ln                                         |             512 |               0 |             512
+layers.0.moe.experts.3.lin2                                       |          16,448 |               0 |          16,448
+layers.0.moe.experts.4.lin1                                       |          16,640 |               0 |          16,640
+layers.0.moe.experts.4.ln                                         |             512 |               0 |             512
+layers.0.moe.experts.4.lin2                                       |          16,448 |               0 |          16,448
+layers.0.moe.experts.5.lin1                                       |          16,640 |               0 |          16,640
+layers.0.moe.experts.5.ln                                         |             512 |               0 |             512
+layers.0.moe.experts.5.lin2                                       |          16,448 |               0 |          16,448
+layers.0.moe.shared_expert.layers.0.lin1                          |          16,640 |               0 |          16,640
+layers.0.moe.shared_expert.layers.0.ln                            |             512 |               0 |             512
+layers.0.moe.shared_expert.layers.0.lin2                          |          16,448 |               0 |          16,448
+layers.1.self_attn.0                                              |               0 |              96 |              96
+layers.1.self_attn.0.rotary_emb                                   |               0 |             137 |             137
+layers.1.self_attn.0.att.W_q                                      |             832 |               0 |             832
+layers.1.self_attn.0.att.W_k                                      |             832 |               0 |             832
+layers.1.self_attn.0.att.W_v                                      |             832 |               0 |             832
+layers.1.self_attn.0.att.W_o                                      |             780 |               0 |             780
+layers.1.self_attn.0.proj                                         |           4,416 |               0 |           4,416
+layers.1.norm1                                                    |             128 |               0 |             128
+layers.1.norm2                                                    |             128 |               0 |             128
+layers.1.moe                                                      |               0 |          37,632 |          37,632
+layers.1.moe.gate                                                 |           6,240 |               0 |           6,240
+layers.1.moe.gate.routing.0                                       |           4,096 |               0 |           4,096
+layers.1.moe.gate.routing.2                                       |             384 |               0 |             384
+layers.1.moe.gate.linear2                                         |             390 |               0 |             390
+layers.1.moe.gate.linear                                          |             582 |               0 |             582
+layers.1.moe.experts.0.lin1                                       |          16,640 |               0 |          16,640
+layers.1.moe.experts.0.ln                                         |             512 |               0 |             512
+layers.1.moe.experts.0.lin2                                       |          16,448 |               0 |          16,448
+layers.1.moe.experts.1.lin1                                       |          16,640 |               0 |          16,640
+layers.1.moe.experts.1.ln                                         |             512 |               0 |             512
+layers.1.moe.experts.1.lin2                                       |          16,448 |               0 |          16,448
+layers.1.moe.experts.2.lin1                                       |          16,640 |               0 |          16,640
+layers.1.moe.experts.2.ln                                         |             512 |               0 |             512
+layers.1.moe.experts.2.lin2                                       |          16,448 |               0 |          16,448
+layers.1.moe.experts.3.lin1                                       |          16,640 |               0 |          16,640
+layers.1.moe.experts.3.ln                                         |             512 |               0 |             512
+layers.1.moe.experts.3.lin2                                       |          16,448 |               0 |          16,448
+layers.1.moe.experts.4.lin1                                       |          16,640 |               0 |          16,640
+layers.1.moe.experts.4.ln                                         |             512 |               0 |             512
+layers.1.moe.experts.4.lin2                                       |          16,448 |               0 |          16,448
+layers.1.moe.experts.5.lin1                                       |          16,640 |               0 |          16,640
+layers.1.moe.experts.5.ln                                         |             512 |               0 |             512
+layers.1.moe.experts.5.lin2                                       |          16,448 |               0 |          16,448
+layers.1.moe.shared_expert.layers.0.lin1                          |          16,640 |               0 |          16,640
+layers.1.moe.shared_expert.layers.0.ln                            |             512 |               0 |             512
+layers.1.moe.shared_expert.layers.0.lin2                          |          16,448 |               0 |          16,448
+layers.2.self_attn.0                                              |               0 |              96 |              96
+layers.2.self_attn.0.rotary_emb                                   |               0 |             137 |             137
+layers.2.self_attn.0.att.W_q                                      |             832 |               0 |             832
+layers.2.self_attn.0.att.W_k                                      |             832 |               0 |             832
+layers.2.self_attn.0.att.W_v                                      |             832 |               0 |             832
+layers.2.self_attn.0.att.W_o                                      |             780 |               0 |             780
+layers.2.self_attn.0.proj                                         |           4,416 |               0 |           4,416
+layers.2.norm1                                                    |             128 |               0 |             128
+layers.2.norm2                                                    |             128 |               0 |             128
+layers.2.moe                                                      |               0 |          37,632 |          37,632
+layers.2.moe.gate                                                 |           6,240 |               0 |           6,240
+layers.2.moe.gate.routing.0                                       |           4,096 |               0 |           4,096
+layers.2.moe.gate.routing.2                                       |             384 |               0 |             384
+layers.2.moe.gate.linear2                                         |             390 |               0 |             390
+layers.2.moe.gate.linear                                          |             582 |               0 |             582
+layers.2.moe.experts.0.lin1                                       |          16,640 |               0 |          16,640
+layers.2.moe.experts.0.ln                                         |             512 |               0 |             512
+layers.2.moe.experts.0.lin2                                       |          16,448 |               0 |          16,448
+layers.2.moe.experts.1.lin1                                       |          16,640 |               0 |          16,640
+layers.2.moe.experts.1.ln                                         |             512 |               0 |             512
+layers.2.moe.experts.1.lin2                                       |          16,448 |               0 |          16,448
+layers.2.moe.experts.2.lin1                                       |          16,640 |               0 |          16,640
+layers.2.moe.experts.2.ln                                         |             512 |               0 |             512
+layers.2.moe.experts.2.lin2                                       |          16,448 |               0 |          16,448
+layers.2.moe.experts.3.lin1                                       |          16,640 |               0 |          16,640
+layers.2.moe.experts.3.ln                                         |             512 |               0 |             512
+layers.2.moe.experts.3.lin2                                       |          16,448 |               0 |          16,448
+layers.2.moe.experts.4.lin1                                       |          16,640 |               0 |          16,640
+layers.2.moe.experts.4.ln                                         |             512 |               0 |             512
+layers.2.moe.experts.4.lin2                                       |          16,448 |               0 |          16,448
+layers.2.moe.experts.5.lin1                                       |          16,640 |               0 |          16,640
+layers.2.moe.experts.5.ln                                         |             512 |               0 |             512
+layers.2.moe.experts.5.lin2                                       |          16,448 |               0 |          16,448
+layers.2.moe.shared_expert.layers.0.lin1                          |          16,640 |               0 |          16,640
+layers.2.moe.shared_expert.layers.0.ln                            |             512 |               0 |             512
+layers.2.moe.shared_expert.layers.0.lin2                          |          16,448 |               0 |          16,448
+layers.3.self_attn.0                                              |               0 |              96 |              96
+layers.3.self_attn.0.rotary_emb                                   |               0 |             137 |             137
+layers.3.self_attn.0.att.W_q                                      |             832 |               0 |             832
+layers.3.self_attn.0.att.W_k                                      |             832 |               0 |             832
+layers.3.self_attn.0.att.W_v                                      |             832 |               0 |             832
+layers.3.self_attn.0.att.W_o                                      |             780 |               0 |             780
+layers.3.self_attn.0.proj                                         |           4,416 |               0 |           4,416
+layers.3.norm1                                                    |             128 |               0 |             128
+layers.3.norm2                                                    |             128 |               0 |             128
+layers.3.moe                                                      |               0 |          37,632 |          37,632
+layers.3.moe.gate                                                 |           6,240 |               0 |           6,240
+layers.3.moe.gate.routing.0                                       |           4,096 |               0 |           4,096
+layers.3.moe.gate.routing.2                                       |             384 |               0 |             384
+layers.3.moe.gate.linear2                                         |             390 |               0 |             390
+layers.3.moe.gate.linear                                          |             582 |               0 |             582
+layers.3.moe.experts.0.lin1                                       |          16,640 |               0 |          16,640
+layers.3.moe.experts.0.ln                                         |             512 |               0 |             512
+layers.3.moe.experts.0.lin2                                       |          16,448 |               0 |          16,448
+layers.3.moe.experts.1.lin1                                       |          16,640 |               0 |          16,640
+layers.3.moe.experts.1.ln                                         |             512 |               0 |             512
+layers.3.moe.experts.1.lin2                                       |          16,448 |               0 |          16,448
+layers.3.moe.experts.2.lin1                                       |          16,640 |               0 |          16,640
+layers.3.moe.experts.2.ln                                         |             512 |               0 |             512
+layers.3.moe.experts.2.lin2                                       |          16,448 |               0 |          16,448
+layers.3.moe.experts.3.lin1                                       |          16,640 |               0 |          16,640
+layers.3.moe.experts.3.ln                                         |             512 |               0 |             512
+layers.3.moe.experts.3.lin2                                       |          16,448 |               0 |          16,448
+layers.3.moe.experts.4.lin1                                       |          16,640 |               0 |          16,640
+layers.3.moe.experts.4.ln                                         |             512 |               0 |             512
+layers.3.moe.experts.4.lin2                                       |          16,448 |               0 |          16,448
+layers.3.moe.experts.5.lin1                                       |          16,640 |               0 |          16,640
+layers.3.moe.experts.5.ln                                         |             512 |               0 |             512
+layers.3.moe.experts.5.lin2                                       |          16,448 |               0 |          16,448
+layers.3.moe.shared_expert.layers.0.lin1                          |          16,640 |               0 |          16,640
+layers.3.moe.shared_expert.layers.0.ln                            |             512 |               0 |             512
+layers.3.moe.shared_expert.layers.0.lin2                          |          16,448 |               0 |          16,448
+layers.4.self_attn.0                                              |               0 |              96 |              96
+layers.4.self_attn.0.rotary_emb                                   |               0 |             137 |             137
+layers.4.self_attn.0.att.W_q                                      |             832 |               0 |             832
+layers.4.self_attn.0.att.W_k                                      |             832 |               0 |             832
+layers.4.self_attn.0.att.W_v                                      |             832 |               0 |             832
+layers.4.self_attn.0.att.W_o                                      |             780 |               0 |             780
+layers.4.self_attn.0.proj                                         |           4,416 |               0 |           4,416
+layers.4.norm1                                                    |             128 |               0 |             128
+layers.4.norm2                                                    |             128 |               0 |             128
+layers.4.moe                                                      |               0 |          37,632 |          37,632
+layers.4.moe.gate                                                 |           6,240 |               0 |           6,240
+layers.4.moe.gate.routing.0                                       |           4,096 |               0 |           4,096
+layers.4.moe.gate.routing.2                                       |             384 |               0 |             384
+layers.4.moe.gate.linear2                                         |             390 |               0 |             390
+layers.4.moe.gate.linear                                          |             582 |               0 |             582
+layers.4.moe.experts.0.lin1                                       |          16,640 |               0 |          16,640
+layers.4.moe.experts.0.ln                                         |             512 |               0 |             512
+layers.4.moe.experts.0.lin2                                       |          16,448 |               0 |          16,448
+layers.4.moe.experts.1.lin1                                       |          16,640 |               0 |          16,640
+layers.4.moe.experts.1.ln                                         |             512 |               0 |             512
+layers.4.moe.experts.1.lin2                                       |          16,448 |               0 |          16,448
+layers.4.moe.experts.2.lin1                                       |          16,640 |               0 |          16,640
+layers.4.moe.experts.2.ln                                         |             512 |               0 |             512
+layers.4.moe.experts.2.lin2                                       |          16,448 |               0 |          16,448
+layers.4.moe.experts.3.lin1                                       |          16,640 |               0 |          16,640
+layers.4.moe.experts.3.ln                                         |             512 |               0 |             512
+layers.4.moe.experts.3.lin2                                       |          16,448 |               0 |          16,448
+layers.4.moe.experts.4.lin1                                       |          16,640 |               0 |          16,640
+layers.4.moe.experts.4.ln                                         |             512 |               0 |             512
+layers.4.moe.experts.4.lin2                                       |          16,448 |               0 |          16,448
+layers.4.moe.experts.5.lin1                                       |          16,640 |               0 |          16,640
+layers.4.moe.experts.5.ln                                         |             512 |               0 |             512
+layers.4.moe.experts.5.lin2                                       |          16,448 |               0 |          16,448
+layers.4.moe.shared_expert.layers.0.lin1                          |          16,640 |               0 |          16,640
+layers.4.moe.shared_expert.layers.0.ln                            |             512 |               0 |             512
+layers.4.moe.shared_expert.layers.0.lin2                          |          16,448 |               0 |          16,448
+layers.5.self_attn.0                                              |               0 |              96 |              96
+layers.5.self_attn.0.rotary_emb                                   |               0 |             137 |             137
+layers.5.self_attn.0.att.W_q                                      |             832 |               0 |             832
+layers.5.self_attn.0.att.W_k                                      |             832 |               0 |             832
+layers.5.self_attn.0.att.W_v                                      |             832 |               0 |             832
+layers.5.self_attn.0.att.W_o                                      |             780 |               0 |             780
+layers.5.self_attn.0.proj                                         |           4,416 |               0 |           4,416
+layers.5.norm1                                                    |             128 |               0 |             128
+layers.5.norm2                                                    |             128 |               0 |             128
+layers.5.moe                                                      |               0 |          37,632 |          37,632
+layers.5.moe.gate                                                 |           6,240 |               0 |           6,240
+layers.5.moe.gate.routing.0                                       |           4,096 |               0 |           4,096
+layers.5.moe.gate.routing.2                                       |             384 |               0 |             384
+layers.5.moe.gate.linear2                                         |             390 |               0 |             390
+layers.5.moe.gate.linear                                          |             582 |               0 |             582
+layers.5.moe.experts.0.lin1                                       |          16,640 |               0 |          16,640
+layers.5.moe.experts.0.ln                                         |             512 |               0 |             512
+layers.5.moe.experts.0.lin2                                       |          16,448 |               0 |          16,448
+layers.5.moe.experts.1.lin1                                       |          16,640 |               0 |          16,640
+layers.5.moe.experts.1.ln                                         |             512 |               0 |             512
+layers.5.moe.experts.1.lin2                                       |          16,448 |               0 |          16,448
+layers.5.moe.experts.2.lin1                                       |          16,640 |               0 |          16,640
+layers.5.moe.experts.2.ln                                         |             512 |               0 |             512
+layers.5.moe.experts.2.lin2                                       |          16,448 |               0 |          16,448
+layers.5.moe.experts.3.lin1                                       |          16,640 |               0 |          16,640
+layers.5.moe.experts.3.ln                                         |             512 |               0 |             512
+layers.5.moe.experts.3.lin2                                       |          16,448 |               0 |          16,448
+layers.5.moe.experts.4.lin1                                       |          16,640 |               0 |          16,640
+layers.5.moe.experts.4.ln                                         |             512 |               0 |             512
+layers.5.moe.experts.4.lin2                                       |          16,448 |               0 |          16,448
+layers.5.moe.experts.5.lin1                                       |          16,640 |               0 |          16,640
+layers.5.moe.experts.5.ln                                         |             512 |               0 |             512
+layers.5.moe.experts.5.lin2                                       |          16,448 |               0 |          16,448
+layers.5.moe.shared_expert.layers.0.lin1                          |          16,640 |               0 |          16,640
+layers.5.moe.shared_expert.layers.0.ln                            |             512 |               0 |             512
+layers.5.moe.shared_expert.layers.0.lin2                          |          16,448 |               0 |          16,448
+output_head.projection_head                                       |              85 |               0 |              85
+-------------------------------------------------------------------------------------------------------------------
+TOTAL                                                             |       1,547,169 |         227,361 |       1,774,530
+-------------------------------------------------------------------------------------------------------------------
+amp: True
+Total parameters: 1547169
+[31mTraining Epoch 1/50:   0%|                                                 [0m 0/66[0m[31mTraining Epoch 1/50:   2%|▒                                                [0m 1/66[0m[31mTraining Epoch 1/50:   3%|█░                                               [0m 2/66[0m[31mTraining Epoch 1/50:   5%|██                                               [0m 3/66[0m[31mTraining Epoch 1/50:   6%|██▒                                              [0m 4/66[0m[31mTraining Epoch 1/50:   8%|███▒                                             [0m 5/66[0m[31mTraining Epoch 1/50:   9%|████░                                            [0m 6/66[0m[31mTraining Epoch 1/50:  11%|█████                                            [0m 7/66[0m[31mTraining Epoch 1/50:  12%|█████▒                                           [0m 8/66[0m[31mTraining Epoch 1/50:  14%|██████▒                                          [0m 9/66[0m[31mTraining Epoch 1/50:  15%|███████                                         [0m 10/66[0m[31mTraining Epoch 1/50:  17%|████████                                        [0m 11/66[0m[31mTraining Epoch 1/50:  18%|████████▒                                       [0m 12/66[0m[31mTraining Epoch 1/50:  20%|█████████░                                      [0m 13/66[0m[31mTraining Epoch 1/50:  21%|██████████                                      [0m 14/66[0m[31mTraining Epoch 1/50:  23%|██████████▒                                     [0m 15/66[0m[31mTraining Epoch 1/50:  24%|███████████░                                    [0m 16/66[0m[31mTraining Epoch 1/50:  26%|████████████░                                   [0m 17/66[0m

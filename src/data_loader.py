@@ -14,7 +14,7 @@ warnings.filterwarnings('ignore')
 
 
 class MyDataset(Dataset):
-    def __init__(self, dataset=None, flag='train', size=None, path=None, scale=True, timeenc=1, freq='h', jitter_std=0.0):
+    def __init__(self, dataset=None, flag='train', size=None, path=None, scale=True, timeenc=1, freq='h', jitter_std=0.0, step: int = 1):
         self.dataset = dataset
         assert len(size) == 2, "size[seq_len, pred_len]"
         self.seq_len = size[0]
@@ -27,6 +27,7 @@ class MyDataset(Dataset):
         self.freq = freq
         self.path = path
         self.jitter_std = jitter_std  # <<< 新增：保存 jitter 强度
+        self.step = int(step) # 采样步长跨度
         self.__read_data__()
 
     def __read_data__(self):
@@ -87,7 +88,8 @@ class MyDataset(Dataset):
         
     def __getitem__(self, index):
         # <<< 修改：index 先映射到逻辑窗口索引，再乘 step 得到真正起点
-        s_begin = index
+        #s_begin = index
+        s_begin = index * self.step 
         s_end = s_begin + self.seq_len
         r_begin = s_end
         r_end = r_begin + self.pred_len
@@ -105,7 +107,15 @@ class MyDataset(Dataset):
         return seq_x, seq_y, seq_x_mark, seq_y_mark
 
     def __len__(self):
-        return len(self.data_x) - self.seq_len - self.pred_len + 1
+        #return len(self.data_x) - self.seq_len - self.pred_len + 1
+        # <<< 修改：考虑 step 后的有效窗口数
+        total_len = len(self.data_x)
+        max_start = total_len - self.seq_len - self.pred_len + 1
+        if max_start <= 0:
+            return 0
+        # 起点序列：0, step, 2*step, ... <= max_start-1
+        # 个数 = ceil(max_start / step)
+        return (max_start + self.step - 1) // self.step  # <<< 修改
 
     def inverse_transform(self, data):
         """可以在预测的时候回归原尺度，
@@ -139,6 +149,11 @@ def data_provider(cfg, flag):
         jitter_std = getattr(cfg, 'jitter_std', 0.0) # 没配的话不加噪声
     else:
         jitter_std = 0.0
+    # <<< 新增：设置滑窗步长（只对 train 稀疏采样，其它保持 dense）
+    if flag == 'train':
+        window_step = int(getattr(cfg, 'train_window_step', 1))  # 命令行控制 N
+    else:
+        window_step = 1
 
     data_set = MyDataset(
         dataset=cfg.dataset,
@@ -148,6 +163,7 @@ def data_provider(cfg, flag):
         freq=freq,
         timeenc=timeenc,
         jitter_std=jitter_std, # <<< 新增：传入 jitter 强度
+        step=window_step, 
     )
 
     # DDP 更改 
